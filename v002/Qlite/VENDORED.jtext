@@ -23,15 +23,15 @@
 
 1. #|# 2|canonical_dir|Qlite/v002/Qlite
 
-1. #|# 3|canonical_commit|f47cf5b93b43
+1. #|# 3|canonical_commit|7bd085a036d0
 
 1. #|# 4|canonical_dirty|No
 
-1. #|# 5|canonical_version|v002.017
+1. #|# 5|canonical_version|v002.018
 
 1. #|# 6|transform|none
 
-1. #|# 7|ported|2026-10-30
+1. #|# 7|ported|2026-11-06
 
 1. #|# 8|baseline|No
 
@@ -60,7 +60,7 @@
 === Data ===
 1. #|# 1|include/Qlite/v002.hpp|include/Qlite/v002.hpp|7a8cc00784f52a7ccef1d596c5c9a97a970ce8150010e6d9cba84ca907bb522d|7a8cc00784f52a7ccef1d596c5c9a97a970ce8150010e6d9cba84ca907bb522d
 
-1. #|# 2|include/Qlite/v002/Database.body.hpp|include/Qlite/v002/Database.body.hpp|ab4b0853813fd0a9b58bbb41009e137c8232a37fc4c3dbdae38aea6df0345b5d|ab4b0853813fd0a9b58bbb41009e137c8232a37fc4c3dbdae38aea6df0345b5d
+1. #|# 2|include/Qlite/v002/Database.body.hpp|include/Qlite/v002/Database.body.hpp|d8c7694c0574799b7326d6ac47a81d066d4e6db8f1c3e4aa9f11c4ea890980b0|d8c7694c0574799b7326d6ac47a81d066d4e6db8f1c3e4aa9f11c4ea890980b0
 
 1. #|# 3|include/Qlite/v002/Database.hpp|include/Qlite/v002/Database.hpp|8b92e7a5ce72114de4f9421bb012450faa0307632eaadd5ba59ba69ae84b9ba7|8b92e7a5ce72114de4f9421bb012450faa0307632eaadd5ba59ba69ae84b9ba7
 
@@ -72,7 +72,7 @@
 
 1. #|# 7|include/Qlite/v002/Postgres.hpp|include/Qlite/v002/Postgres.hpp|6887bd6003c0156868a43ea7268d074ee5de766e36fbfbcd9b37d629e891378e|6887bd6003c0156868a43ea7268d074ee5de766e36fbfbcd9b37d629e891378e
 
-1. #|# 8|include/Qlite/v002/Sqlite.body.hpp|include/Qlite/v002/Sqlite.body.hpp|1e6d58725f3c4a8dc404477605b4779d47c95d8921701fb514a5a313cbbc9319|1e6d58725f3c4a8dc404477605b4779d47c95d8921701fb514a5a313cbbc9319
+1. #|# 8|include/Qlite/v002/Sqlite.body.hpp|include/Qlite/v002/Sqlite.body.hpp|a8c28be413dece214841677ca780aa620514eb26a983485957ed4b42ffc37f35|a8c28be413dece214841677ca780aa620514eb26a983485957ed4b42ffc37f35
 
 1. #|# 9|include/Qlite/v002/Sqlite.hpp|include/Qlite/v002/Sqlite.hpp|a7077694947e8e7d77d05d51599cbe69dfd513957a0eea6fa66dfb9ddaffaa35|a7077694947e8e7d77d05d51599cbe69dfd513957a0eea6fa66dfb9ddaffaa35
 

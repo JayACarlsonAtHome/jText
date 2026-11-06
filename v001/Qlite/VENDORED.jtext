@@ -23,15 +23,15 @@
 
 1. #|# 2|canonical_dir|Qlite/v001/Qlite
 
-1. #|# 3|canonical_commit|f47cf5b93b43
+1. #|# 3|canonical_commit|7bd085a036d0
 
 1. #|# 4|canonical_dirty|No
 
-1. #|# 5|canonical_version|v001.017
+1. #|# 5|canonical_version|v001.018
 
 1. #|# 6|transform|none
 
-1. #|# 7|ported|2026-10-30
+1. #|# 7|ported|2026-11-06
 
 1. #|# 8|baseline|No
 
@@ -60,7 +60,7 @@
 === Data ===
 1. #|# 1|include/Qlite/v001.hpp|include/Qlite/v001.hpp|2f4be1e0263e1ca942d496d87e05aa36d62b52e7bf4fad49c1daf983595a3ac9|2f4be1e0263e1ca942d496d87e05aa36d62b52e7bf4fad49c1daf983595a3ac9
 
-1. #|# 2|include/Qlite/v001/Database.body.hpp|include/Qlite/v001/Database.body.hpp|cceb4c97b60b1eb6c74dd11276f5b0fb3f042781c63acf52f17313fbd667a021|cceb4c97b60b1eb6c74dd11276f5b0fb3f042781c63acf52f17313fbd667a021
+1. #|# 2|include/Qlite/v001/Database.body.hpp|include/Qlite/v001/Database.body.hpp|a03e638110c6dd44578ceb4ccbef757a90c0bac0ec28fbde6a7f4d79a7080c7c|a03e638110c6dd44578ceb4ccbef757a90c0bac0ec28fbde6a7f4d79a7080c7c
 
 1. #|# 3|include/Qlite/v001/Database.hpp|include/Qlite/v001/Database.hpp|7dc6fa2f50fa8e51840526571e297e3114352e16b1a9a012078c2936b99ed29c|7dc6fa2f50fa8e51840526571e297e3114352e16b1a9a012078c2936b99ed29c
 
@@ -72,7 +72,7 @@
 
 1. #|# 7|include/Qlite/v001/Postgres.hpp|include/Qlite/v001/Postgres.hpp|c84ef94e7f51260db20aa8cd07d398be6d4dfa2e3c3eae749a5ab1d24ef2f52f|c84ef94e7f51260db20aa8cd07d398be6d4dfa2e3c3eae749a5ab1d24ef2f52f
 
-1. #|# 8|include/Qlite/v001/Sqlite.body.hpp|include/Qlite/v001/Sqlite.body.hpp|5e231e0d64c21b611c8b358b23d1131d98e78440ceba39ef0e3534fadd967ac3|5e231e0d64c21b611c8b358b23d1131d98e78440ceba39ef0e3534fadd967ac3
+1. #|# 8|include/Qlite/v001/Sqlite.body.hpp|include/Qlite/v001/Sqlite.body.hpp|f8efcf3d26c0d306b93eeb686bc1bc165e6f1436a1fc2e0a160002baf44e0479|f8efcf3d26c0d306b93eeb686bc1bc165e6f1436a1fc2e0a160002baf44e0479
 
 1. #|# 9|include/Qlite/v001/Sqlite.hpp|include/Qlite/v001/Sqlite.hpp|047f6dee6495cb83fbcb4d6c75204cdcd7369c3b123cb1f633ae181bbbdc8649|047f6dee6495cb83fbcb4d6c75204cdcd7369c3b123cb1f633ae181bbbdc8649
 
