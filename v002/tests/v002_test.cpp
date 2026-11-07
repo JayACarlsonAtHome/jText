@@ -1,6 +1,6 @@
 #include <jText/v002.hpp>
 
-static_assert(jText::v002::version() == "v002.035", "v002 version");
+static_assert(jText::v002::version() == "v002.036", "v002 version");
 
 #include "parser/close.hpp"
 #include "parser/line.hpp"
@@ -14,6 +14,7 @@ static_assert(jText::v002::version() == "v002.035", "v002 version");
 #include <fstream>
 #include <filesystem>
 #include <iostream>
+#include <array>
 #include <limits>
 #include <sstream>
 #include <string>
@@ -1208,7 +1209,7 @@ int main() {
             std::string comment;
             char32_t level_sep = 0;
         };
-        enum class Path { row, entry, entries };
+        enum class Path { row, views, entry, entries };
         // Writes `rows` in section `name` through one writer path; batch 0 = auto-batching off,
         // kDefaultHighThroughputBatchSize = enable_high_throughput_batching.
         const auto write = [](const std::vector<TestRow>& rows, Path path, std::size_t batch, std::string_view name,
@@ -1227,6 +1228,11 @@ int main() {
                     w.append_row(1, r.fields, r.comment, r.level_sep);
                     continue;
                 }
+                if (path == Path::views) {
+                    const std::vector<std::string_view> views(r.fields.begin(), r.fields.end());
+                    w.append_row_views(1, views, r.comment, r.level_sep);
+                    continue;
+                }
                 JTextEntry e;
                 e.number = 1;
                 e.level_sep = r.level_sep;
@@ -1241,7 +1247,7 @@ int main() {
             return o.str();
         };
         constexpr std::size_t kBatches[] = {0, 3, JTextWriter::kDefaultHighThroughputBatchSize};
-        constexpr Path kPaths[] = {Path::row, Path::entry, Path::entries};
+        constexpr Path kPaths[] = {Path::row, Path::views, Path::entry, Path::entries};
 
         // A row whose data holds U+25AE takes the first ASCII splice not in its data ('#' is
         // never a splice); one holding U+258C the first bookend not in its data, and when every
@@ -1325,6 +1331,8 @@ int main() {
         // append_row formats a row with its generated id: a negative id holds '-', a choice,
         // and a digit separator may be in the id. Such a row is left out when its id takes the
         // last free choice or holds its separator (the id is used up all the same).
+        // append_row_views takes the same rows as views and must agree byte for byte.
+        for (const bool views : {false, true})
         for (const std::size_t batch : kBatches) {
             std::ostringstream o;
             JTextWriter w(o);
@@ -1336,12 +1344,21 @@ int main() {
             w.begin_section("N");
             w.write_comment_line("ids count down");
             w.set_record_id_start(-5, -1);
-            w.append_row(1, {std::string{}, std::string("a")});
-            w.append_row(1, {std::string{}, "▮" + without(without(choices, '#'), '-')}, "only - left");
-            w.append_row(1, {std::string{}, std::string("b")}, "", '-');
-            w.append_row(1, {std::string{}, "▌" + without(choices, '-')}, "negc");
-            w.append_row(1, {std::string{}, std::string("e")}, "", '1');
-            w.append_row(1, {std::string{}, std::string("f")});
+            const auto row = [&](std::vector<std::string> fields, std::string_view comment = "",
+                                 char32_t level_sep = 0) {
+                if (!views) {
+                    w.append_row(1, fields, comment, level_sep);
+                    return;
+                }
+                const std::vector<std::string_view> v(fields.begin(), fields.end());
+                w.append_row_views(1, v, comment, level_sep);
+            };
+            row({std::string{}, std::string("a")});
+            row({std::string{}, "▮" + without(without(choices, '#'), '-')}, "only - left");
+            row({std::string{}, std::string("b")}, "", '-');
+            row({std::string{}, "▌" + without(choices, '-')}, "negc");
+            row({std::string{}, std::string("e")}, "", '1');
+            row({std::string{}, std::string("f")});
             w.finalize();
             check(w.skipped_rows() == 2, "two negative-id rows are left out");
             check(o.str() ==
@@ -1359,7 +1376,142 @@ int main() {
                       " 1. ▮▌ -10▮f\n"
                       "-- End N --\n"
                       "-- EOF --\n",
-                  "append_row with negative generated ids, batched or not");
+                  "append_row and append_row_views with negative generated ids, batched or not");
+        }
+
+        // append_row_views against append_row: every row kind, both id seeds, batched or not.
+        // Each pair of outputs must be identical, and seed 1 unbatched is pinned below.
+        {
+            struct ViewRow {
+                std::size_t number = 1;
+                std::vector<std::string> fields;
+                std::string comment;
+                char32_t level_sep = 0;
+            };
+            const std::vector<ViewRow> rows = {
+                {1, {"1", "plain"}, ""},
+                {1, {"2", "a▮b"}, ""},                         // U+25AE in the data
+                {1, {"3", "a▌b"}, "c"},                        // U+258C in the data
+                {1, {"4", "▮▌ both"}, "both"},                 // both
+                {1, {"5", "!@$&*+=:;?\\\"'(),./<>_`{}|-~%^"}, "punct"},   // ASCII punctuation
+                {1, {"6", "x~y"}, "", U'~'},                   // the caller's separator in the data: left out
+                {1, {"7", "x", "y"}, "", U'~'},                // the caller's separator
+                {1, {"8", "", "", ""}, ""},                    // empty fields
+                {1, {"9", "l1\nl2"}, "ml"},                    // a multiline field
+                {2, {""}, ""},                                 // an empty value off field 1
+                {1, {"", "gen"}, "generated"},                 // field 1 empty: a generated id
+                {1, {}, ""},                                   // no fields: a generated id
+                {1, {"", "e"}, "", U'1'},                      // a generated id with a digit separator
+            };
+            const auto write_rows = [&rows](bool views, std::size_t batch, std::int64_t seed,
+                                            std::size_t& skipped) {
+                std::ostringstream o;
+                JTextWriter w(o);
+                w.set_bad_row_policy(jText::v002::BadRowPolicy::Skip);
+                w.set_date("2026-11-07");
+                w.set_auto_batch_size(batch);
+                w.write_header();
+                w.begin_section("V");
+                w.set_record_id_start(seed, seed < 0 ? -1 : 1);
+                for (const auto& r : rows) {
+                    if (!views) {
+                        w.append_row(r.number, r.fields, r.comment, r.level_sep);
+                        continue;
+                    }
+                    const std::vector<std::string_view> v(r.fields.begin(), r.fields.end());
+                    w.append_row_views(r.number, v, r.comment, r.level_sep);
+                }
+                w.finalize();
+                skipped = w.skipped_rows();
+                return o.str();
+            };
+            for (const std::int64_t seed : {std::int64_t{1}, std::int64_t{-5}})
+                for (const std::size_t batch : {std::size_t{0}, std::size_t{3}}) {
+                    std::size_t skipped_row = 0;
+                    std::size_t skipped_views = 0;
+                    const std::string by_row = write_rows(false, batch, seed, skipped_row);
+                    check(write_rows(true, batch, seed, skipped_views) == by_row,
+                          "append_row_views writes what append_row writes");
+                    // Row 6 always; with seed 1 also the digit-separator row, whose id 12 holds '1'.
+                    const std::size_t left_out = seed > 0 ? 2 : 1;
+                    check(skipped_row == left_out && skipped_views == left_out, "the same rows are left out on both");
+                }
+            std::size_t skipped = 0;
+            check(write_rows(true, 0, 1, skipped) ==
+                      "# JText File - created 2026-11-07\n"
+                      "# Purpose - \n"
+                      "# jText Version: 0.8\n"
+                      "# Case: INSENSITIVE\n"
+                      "\n"
+                      "-- V --\n"
+                      "\n"
+                      " 1. ▮▌ 1▮plain\n"
+                      " 1. ^▌ 2^a▮b\n"
+                      " 1. ▮# 3▮a▌b # c\n"
+                      " 1. ^# 4^▮▌ both # both\n"
+                      " 1. ▮▌ 5▮!@$&*+=:;?\\\"'(),./<>_`{}|-~%^ ▌ punct\n"
+                      " 1. ~▌ 7~x~y\n"
+                      " 1. ▮▌ 8▮▮▮\n"
+                      " 1. ▮▌ 9 ▌ ml\n"
+                      " 2. [*\n"
+                      "    ** l1\n"
+                      "    ** l2\n"
+                      "    *]\n"
+                      " 2. ▮▌ \n"
+                      " 1. ▮▌ 10▮gen ▌ generated\n"
+                      " 1. ▮▌ 11\n"
+                      "-- End V --\n"
+                      "-- EOF --\n",
+                  "append_row_views output, pinned");
+        }
+
+        // The views are only read during the call: the caller's memory may change at once after.
+        {
+            std::ostringstream o;
+            JTextWriter w(o);
+            w.set_auto_batch_size(10);
+            w.write_header();
+            w.begin_section("R");
+            std::string memory = "1abc";
+            std::array<std::string_view, 2> views{std::string_view(memory).substr(0, 1),
+                                                  std::string_view(memory).substr(1)};
+            w.append_row_views(1, views);
+            memory = "2xyz";
+            views = {std::string_view(memory).substr(0, 1), std::string_view(memory).substr(1)};
+            w.append_row_views(1, views);
+            w.finalize();
+            check(o.str().find(" 1. ▮▌ 1▮abc\n 1. ▮▌ 2▮xyz\n") != std::string::npos,
+                  "append_row_views keeps no view after the call");
+        }
+
+        // reserve_batch_bytes: rows that fit never grow the buffer, the reservation survives
+        // set_auto_batch_size and a move, and the output is the unreserved writer's.
+        for (const std::size_t batch : {std::size_t{0}, std::size_t{4}}) {
+            const auto write_reserved = [batch](std::size_t reserve, bool& grew) {
+                std::ostringstream o;
+                JTextWriter first(o);
+                first.reserve_batch_bytes(reserve);
+                first.set_auto_batch_size(batch);
+                JTextWriter w(std::move(first));
+                const std::size_t capacity = w.batch_capacity();
+                if (reserve > 0) check(capacity >= reserve, "reserve_batch_bytes reserves, through a move");
+                w.write_header();
+                w.begin_section("B");
+                grew = false;
+                for (int i = 0; i < 10; ++i) {
+                    const std::string id = std::to_string(i + 1);
+                    const std::array<std::string_view, 3> v{id, "some value", "▮ data"};
+                    w.append_row_views(1, v, "a comment");
+                    grew |= w.batch_capacity() != capacity;
+                }
+                w.finalize();
+                return o.str();
+            };
+            bool grew = true;
+            bool unreserved_grew = false;
+            const std::string reserved = write_reserved(4096, grew);
+            check(!grew, "rows that fit the reservation never grow the buffer");
+            check(reserved == write_reserved(0, unreserved_grew), "reserving changes no output byte");
         }
 
         // "<padded>N. ": right-aligned in pad_width columns, never cut.

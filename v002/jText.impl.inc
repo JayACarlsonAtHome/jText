@@ -518,13 +518,19 @@ static std::string_view field_text(const std::optional<std::string>& f)
 
 static std::string_view field_text(const std::string& f) { return f; }
 
+static std::string_view field_text(std::string_view f) { return f; }
+
 // A field as written: its text, or {NULL} for a field given no value (SPEC 2.6.1).
 static std::string_view field_or_null(const std::optional<std::string>& f)
 {
     return f ? std::string_view(*f) : jtext::kNullValue;
 }
 
+// A std::string, or a caller's view (append_row_views), is a value as given: "" is an
+// empty value, written as nothing, never NULL.
 static std::string_view field_or_null(const std::string& f) { return f; }
+
+static std::string_view field_or_null(std::string_view f) { return f; }
 
 // A field-1 row written with a record id the writer generated: the caller's fields with
 // the id as field 1 (a row given no fields gets that one field). The row is scanned and
@@ -542,7 +548,7 @@ static WithRecordId<Fields> with_record_id(const Fields& fields, std::string_vie
     return WithRecordId<Fields>{fields, id};
 }
 
-// Field i of a row (a fields vector or a WithRecordId) as text for the scans, and as written.
+// Field i of a row (a fields vector, a span of views, or a WithRecordId) as text for the scans, and as written.
 template <class Fields>
 static std::string_view text_at(const Fields& row, std::size_t i) { return field_text(row[i]); }
 
@@ -904,6 +910,7 @@ JTextWriter::JTextWriter(JTextWriter&& other) noexcept
       auto_batch_size_(other.auto_batch_size_),
       pending_batch_(std::move(other.pending_batch_)),
       pending_count_(std::exchange(other.pending_count_, 0)),
+      scratch_(std::move(other.scratch_)),
       line_pad_width_(other.line_pad_width_),
       bad_row_policy_(other.bad_row_policy_),
       skipped_rows_(other.skipped_rows_),
@@ -940,6 +947,7 @@ JTextWriter& JTextWriter::operator=(JTextWriter&& other) noexcept
         auto_batch_size_ = other.auto_batch_size_;
         pending_batch_ = std::move(other.pending_batch_);
         pending_count_ = std::exchange(other.pending_count_, 0);
+        scratch_ = std::move(other.scratch_);
         line_pad_width_ = other.line_pad_width_;
         record_id_seed_ = other.record_id_seed_;
         record_id_step_ = other.record_id_step_;
@@ -1272,17 +1280,18 @@ void JTextWriter::append_entries(const std::vector<JTextEntry>& entries)
     append_entries(std::span<const JTextEntry>(entries));
 }
 
-void JTextWriter::append_row(std::size_t number,
-                             const std::vector<std::string>& fields,
-                             std::string_view comment,
-                             char32_t level_sep)
+// The one body of append_row and append_row_views (a vector of strings, or a span of
+// views): the fields are only read here, never copied.
+template <class Fields>
+void JTextWriter::append_fields_row(std::size_t number, const Fields& fields, std::string_view comment,
+                                    char32_t level_sep)
 {
     ensure_header();
     ensure_not_finalized();
     if (!out_) return;
     const RowFormat fmt = row_format(0, level_sep, fields, comment);
     if (fmt.bad_field) {
-        reject_row(fmt.bad_field, fmt.sep, fields[fmt.bad_field - 1]);
+        reject_row(fmt.bad_field, fmt.sep, text_at(fields, fmt.bad_field - 1));
         return;
     }
     if (fmt.bad_comment) {
@@ -1308,8 +1317,24 @@ void JTextWriter::append_row(std::size_t number,
         write_record(number, row, comment, with_id.sep, with_id.bookend, with_id.multiline);
         return;
     }
-    if (number == 1) note_record_id(fields[0]);
+    if (number == 1) note_record_id(text_at(fields, 0));
     write_record(number, fields, comment, fmt.sep, fmt.bookend, fmt.multiline);
+}
+
+void JTextWriter::append_row(std::size_t number,
+                             const std::vector<std::string>& fields,
+                             std::string_view comment,
+                             char32_t level_sep)
+{
+    append_fields_row(number, fields, comment, level_sep);
+}
+
+void JTextWriter::append_row_views(std::size_t number,
+                                   std::span<const std::string_view> fields,
+                                   std::string_view comment,
+                                   char32_t level_sep)
+{
+    append_fields_row(number, fields, comment, level_sep);
 }
 
 void JTextWriter::end_record()
@@ -1405,6 +1430,12 @@ void JTextWriter::set_auto_batch_size(std::size_t num_entries)
     flush_pending_batch();
 
     auto_batch_size_ = num_entries;
+}
+
+void JTextWriter::reserve_batch_bytes(std::size_t bytes)
+{
+    pending_batch_.reserve(bytes);
+    scratch_.reserve(bytes);
 }
 
 void JTextWriter::enable_high_throughput_batching()
