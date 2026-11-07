@@ -8,7 +8,7 @@
 // Package version, "major.minor": major = the v001 API line, minor = the revision. Bump on
 // each small code change (edit the minor); v001 stays until a real (breaking) change, then
 // this becomes "v001.001". Enforced by `jac313_test_cli version-check` (pre-push).
-[[nodiscard]] constexpr std::string_view version() noexcept { return "v001.034"; }
+[[nodiscard]] constexpr std::string_view version() noexcept { return "v001.035"; }
 
 enum class CaseMode { Insensitive, Sensitive };
 
@@ -239,17 +239,28 @@ public:
 private:
     void ensure_header();
     void ensure_not_finalized();
-    void flush_pending_batch();   // internal helper
-    // Write already-formatted lines (a multiline record), batched like any row.
-    void write_lines(std::string text);
+    void flush_pending_batch();   // writes the batch buffer in one call and empties it
+    // Write already-formatted lines (comment lines, a record's closing blank line),
+    // batched like any row.
+    void write_lines(std::string_view text);
+    // The string the next record is formatted into: the batch buffer when auto-batching,
+    // else the emptied scratch string. commit_lines() then counts it into the batch
+    // (flushing a full one) or writes the scratch string.
+    std::string& line_buffer();
+    void commit_lines();
+    // One record that passed its checks, formatted with `sep` and `bookend` and written.
+    template <class Row>
+    void write_record(std::size_t number, const Row& row, std::string_view comment, char32_t sep,
+                      char32_t bookend, bool multiline);
+    void write_entry(const JTextEntry& entry, char32_t sep, char32_t bookend, bool multiline);
     // Report a bad row (a field holding the separator, or a comment holding a line
     // break), then leave it out (Skip) or end the process (Terminate).
     void reject_row(std::size_t field, char32_t sep, std::string_view value);
     void reject_comment(std::string_view comment);
     void reject(std::string_view why, std::string_view value, std::string_view fix);
-    // Field-1 entry with no id: fill one in `scratch` and return it; otherwise
-    // note the id it carries and return `entry` unchanged.
-    const JTextEntry& resolve_record_id(const JTextEntry& entry, JTextEntry& scratch);
+    // True for a field-1 entry with no record id (the caller generates one); the id a
+    // field-1 entry carries is noted.
+    bool record_id_missing(const JTextEntry& entry);
     std::int64_t take_record_id();
     void note_record_id(std::string_view value);
 
@@ -273,7 +284,9 @@ private:
 
     // Auto-batching state
     std::size_t auto_batch_size_ = 0;
-    std::vector<std::string> pending_batch_;   // stores pre-formatted lines for cheaper storage & faster flush
+    std::string pending_batch_;        // the batch: rows formatted straight into one buffer
+    std::size_t pending_count_ = 0;    // rows (and line groups) in pending_batch_
+    std::string scratch_;              // unbatched: one record formatted here, then written
 
     std::size_t line_pad_width_ = 2;   // line numbers right-aligned in two columns (SPEC 3.7)
 

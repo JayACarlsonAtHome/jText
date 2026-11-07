@@ -1,6 +1,6 @@
 #include <jText/v002.hpp>
 
-static_assert(jText::v002::version() == "v002.034", "v002 version");
+static_assert(jText::v002::version() == "v002.035", "v002 version");
 
 #include "parser/close.hpp"
 #include "parser/line.hpp"
@@ -14,6 +14,7 @@ static_assert(jText::v002::version() == "v002.034", "v002 version");
 #include <fstream>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -1194,6 +1195,199 @@ int main() {
             check(text.find("a|b") == std::string::npos, "text.find(\"a|b\") == std::string::npos");
             check(text.find("after") == std::string::npos, "text.find(\"after\") == std::string::npos");
             std::filesystem::remove(path);
+        }
+    }
+
+    // ─── writer output, pinned to the text v002.034 wrote: the formatter fallback choices,
+    // batched and unbatched writes, every writer path, generated record ids, line numbers ───
+    {
+        const std::string choices = "#^%~!@$&*+=:;?\"'(),./<>\\_`{}|-";   // the writer's choice order
+        const auto without = [](std::string s, char c) { std::erase(s, c); return s; };
+        struct TestRow {
+            std::vector<std::string> fields;
+            std::string comment;
+            char32_t level_sep = 0;
+        };
+        enum class Path { row, entry, entries };
+        // Writes `rows` in section `name` through one writer path; batch 0 = auto-batching off,
+        // kDefaultHighThroughputBatchSize = enable_high_throughput_batching.
+        const auto write = [](const std::vector<TestRow>& rows, Path path, std::size_t batch, std::string_view name,
+                              std::size_t* skipped = nullptr) {
+            std::ostringstream o;
+            JTextWriter w(o);
+            w.set_bad_row_policy(jText::v002::BadRowPolicy::Skip);
+            w.set_date("2026-11-07");
+            if (batch == JTextWriter::kDefaultHighThroughputBatchSize) w.enable_high_throughput_batching();
+            else w.set_auto_batch_size(batch);
+            w.write_header();
+            w.begin_section(name);
+            std::vector<JTextEntry> entries;
+            for (const auto& r : rows) {
+                if (path == Path::row) {
+                    w.append_row(1, r.fields, r.comment, r.level_sep);
+                    continue;
+                }
+                JTextEntry e;
+                e.number = 1;
+                e.level_sep = r.level_sep;
+                e.comment = r.comment;
+                for (const auto& f : r.fields) e.fields.emplace_back(f);
+                if (path == Path::entry) w.append_entry(e);
+                else entries.push_back(std::move(e));
+            }
+            if (path == Path::entries) w.append_entries(entries);
+            w.finalize();
+            if (skipped) *skipped = w.skipped_rows();
+            return o.str();
+        };
+        constexpr std::size_t kBatches[] = {0, 3, JTextWriter::kDefaultHighThroughputBatchSize};
+        constexpr Path kPaths[] = {Path::row, Path::entry, Path::entries};
+
+        // A row whose data holds U+25AE takes the first ASCII splice not in its data ('#' is
+        // never a splice); one holding U+258C the first bookend not in its data, and when every
+        // choice is in it, the first the parser cannot read as a comment marker. A multiline
+        // field's characters count too. A row with every splice choice in its data is left out.
+        const std::vector<TestRow> fallback_rows = {
+            {{"5", "▮#^%"}, ""},
+            {{"6", "▮#^%~!@$&*+=:;?"}, "six"},
+            {{"7", "▮▌#^%~!@$&*+=:;?\"'()"}, "seven"},
+            {{"9", "▮" + without(choices, '#')}, "nine"},
+            {{"10", "▌" + choices}, ""},
+            {{"11", "▌" + choices + " # x"}, "eleven"},
+            {{"^ 12", "▌" + choices + " # x ^ y"}, "twelve"},
+            {{"13", "▌" + choices + " #"}, "thirteen"},
+            {{"16", "a#^"}, "c", U'▌'},
+            {{"21", "a^\nb", "▮"}, ""},
+        };
+        const std::string fallback =
+            "# JText File - created 2026-11-07\n"
+            "# Purpose - \n"
+            "# jText Version: 0.8\n"
+            "# Case: INSENSITIVE\n"
+            "\n"
+            "-- F --\n"
+            "\n"
+            " 1. ~▌ 5~▮#^%\n"
+            " 1. \"▌ 6\"▮#^%~!@$&*+=:;? ▌ six\n"
+            " 1. ,. 7,▮▌#^%~!@$&*+=:;?\"'() . seven\n"
+            " 1. ▮# 10▮▌#^%~!@$&*+=:;?\"'(),./<>\\_`{}|-\n"
+            " 1. ▮^ 11▮▌#^%~!@$&*+=:;?\"'(),./<>\\_`{}|- # x ^ eleven\n"
+            " 1. ▮% ^ 12▮▌#^%~!@$&*+=:;?\"'(),./<>\\_`{}|- # x ^ y % twelve\n"
+            " 1. ▮^ 13▮▌#^%~!@$&*+=:;?\"'(),./<>\\_`{}|- # ^ thirteen\n"
+            " 1. ▌% 16▌a#^ % c\n"
+            " 1. %▌ 21\n"
+            " 2. [*\n"
+            "    ** a^\n"
+            "    ** b\n"
+            "    *]\n"
+            " 3. %▌ ▮\n"
+            "-- End F --\n"
+            "-- EOF --\n";
+        for (const Path path : kPaths)
+            for (const std::size_t batch : kBatches) {
+                std::size_t skipped = 0;
+                check(write(fallback_rows, path, batch, "F", &skipped) == fallback,
+                      "the fallback formatter choices, on every writer path, batched or not");
+                check(skipped == 1, "the row with every splice choice in its data is left out");
+            }
+
+        // Field 1 left empty: the writer generates the record id, the same on every path,
+        // batched or not, and a multiline record gets it too.
+        const std::vector<TestRow> id_rows = {
+            {{"", "gen"}, "generated"},
+            {{}, ""},
+            {{"", "▮x^"}, "gen splice"},
+            {{"", "l1\nl2", "▮^"}, ""},
+        };
+        const std::string ids =
+            "# JText File - created 2026-11-07\n"
+            "# Purpose - \n"
+            "# jText Version: 0.8\n"
+            "# Case: INSENSITIVE\n"
+            "\n"
+            "-- G --\n"
+            "\n"
+            " 1. ▮▌ 1▮gen ▌ generated\n"
+            " 1. ▮▌ 2\n"
+            " 1. %▌ 3%▮x^ ▌ gen splice\n"
+            " 1. %▌ 4\n"
+            " 2. [*\n"
+            "    ** l1\n"
+            "    ** l2\n"
+            "    *]\n"
+            " 3. %▌ ▮^\n"
+            "-- End G --\n"
+            "-- EOF --\n";
+        for (const Path path : kPaths)
+            for (const std::size_t batch : kBatches)
+                check(write(id_rows, path, batch, "G", nullptr) == ids, "generated record ids, on every writer path");
+
+        // append_row formats a row with its generated id: a negative id holds '-', a choice,
+        // and a digit separator may be in the id. Such a row is left out when its id takes the
+        // last free choice or holds its separator (the id is used up all the same).
+        for (const std::size_t batch : kBatches) {
+            std::ostringstream o;
+            JTextWriter w(o);
+            w.set_bad_row_policy(jText::v002::BadRowPolicy::Skip);
+            w.set_date("2026-11-07");
+            if (batch == JTextWriter::kDefaultHighThroughputBatchSize) w.enable_high_throughput_batching();
+            else w.set_auto_batch_size(batch);
+            w.write_header();
+            w.begin_section("N");
+            w.write_comment_line("ids count down");
+            w.set_record_id_start(-5, -1);
+            w.append_row(1, {std::string{}, std::string("a")});
+            w.append_row(1, {std::string{}, "▮" + without(without(choices, '#'), '-')}, "only - left");
+            w.append_row(1, {std::string{}, std::string("b")}, "", '-');
+            w.append_row(1, {std::string{}, "▌" + without(choices, '-')}, "negc");
+            w.append_row(1, {std::string{}, std::string("e")}, "", '1');
+            w.append_row(1, {std::string{}, std::string("f")});
+            w.finalize();
+            check(w.skipped_rows() == 2, "two negative-id rows are left out");
+            check(o.str() ==
+                      "# JText File - created 2026-11-07\n"
+                      "# Purpose - \n"
+                      "# jText Version: 0.8\n"
+                      "# Case: INSENSITIVE\n"
+                      "\n"
+                      "-- N --\n"
+                      "\n"
+                      "// ids count down\n"
+                      " 1. ▮▌ -5▮a\n"
+                      " 1. ▮# -8▮▌#^%~!@$&*+=:;?\"'(),./<>\\_`{}| # negc\n"
+                      " 1. 1▌ -91e\n"
+                      " 1. ▮▌ -10▮f\n"
+                      "-- End N --\n"
+                      "-- EOF --\n",
+                  "append_row with negative generated ids, batched or not");
+        }
+
+        // "<padded>N. ": right-aligned in pad_width columns, never cut.
+        std::ostringstream ln;
+        for (const std::size_t pad : {0u, 1u, 2u, 3u})
+            for (const std::size_t n : {std::size_t{0}, std::size_t{7}, std::size_t{10}, std::size_t{123},
+                                        std::numeric_limits<std::size_t>::max()})
+                jText::v002::write_jtext_line_number(ln, n, pad);
+        check(ln.str() ==
+                  "0. 7. 10. 123. 18446744073709551615. "
+                  "0. 7. 10. 123. 18446744073709551615. "
+                  " 0.  7. 10. 123. 18446744073709551615. "
+                  "  0.   7.  10. 123. 18446744073709551615. ",
+              "write_jtext_line_number pads to pad_width");
+        // A row's line number pads the same way (pad width 1, 2 and 3).
+        for (const std::size_t pad : {1u, 2u, 3u}) {
+            std::ostringstream o;
+            JTextWriter w(o);
+            w.write_header();
+            w.begin_section("P");
+            w.set_line_number_pad_width(pad);
+            w.append_row(5, {std::string("five")});
+            w.append_row(12, {std::string("twelve")});
+            const std::string text = o.str();
+            const std::string want = pad == 1 ? "5. ▮▌ five\n12. ▮▌ twelve\n"
+                                   : pad == 2 ? " 5. ▮▌ five\n12. ▮▌ twelve\n"
+                                              : "  5. ▮▌ five\n 12. ▮▌ twelve\n";
+            check(text.ends_with(want), "a row's line number pads to the writer's pad width");
         }
     }
 
