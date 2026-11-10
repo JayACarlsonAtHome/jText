@@ -23,15 +23,15 @@
 
 1. #|# 2|canonical_dir|Qlite/v001/Qlite
 
-1. #|# 3|canonical_commit|7bd085a036d0
+1. #|# 3|canonical_commit|53a976be01d5
 
 1. #|# 4|canonical_dirty|No
 
-1. #|# 5|canonical_version|v001.018
+1. #|# 5|canonical_version|v001.019
 
 1. #|# 6|transform|none
 
-1. #|# 7|ported|2026-11-06
+1. #|# 7|ported|2026-11-09
 
 1. #|# 8|baseline|No
 
@@ -60,7 +60,7 @@
 === Data ===
 1. #|# 1|include/Qlite/v001.hpp|include/Qlite/v001.hpp|2f4be1e0263e1ca942d496d87e05aa36d62b52e7bf4fad49c1daf983595a3ac9|2f4be1e0263e1ca942d496d87e05aa36d62b52e7bf4fad49c1daf983595a3ac9
 
-1. #|# 2|include/Qlite/v001/Database.body.hpp|include/Qlite/v001/Database.body.hpp|a03e638110c6dd44578ceb4ccbef757a90c0bac0ec28fbde6a7f4d79a7080c7c|a03e638110c6dd44578ceb4ccbef757a90c0bac0ec28fbde6a7f4d79a7080c7c
+1. #|# 2|include/Qlite/v001/Database.body.hpp|include/Qlite/v001/Database.body.hpp|3962bea92a985e608f8b39e581f1c3928def5e3b722a19c50c29ec58dbeefa39|3962bea92a985e608f8b39e581f1c3928def5e3b722a19c50c29ec58dbeefa39
 
 1. #|# 3|include/Qlite/v001/Database.hpp|include/Qlite/v001/Database.hpp|7dc6fa2f50fa8e51840526571e297e3114352e16b1a9a012078c2936b99ed29c|7dc6fa2f50fa8e51840526571e297e3114352e16b1a9a012078c2936b99ed29c
 
@@ -76,7 +76,7 @@
 
 1. #|# 9|include/Qlite/v001/Sqlite.hpp|include/Qlite/v001/Sqlite.hpp|047f6dee6495cb83fbcb4d6c75204cdcd7369c3b123cb1f633ae181bbbdc8649|047f6dee6495cb83fbcb4d6c75204cdcd7369c3b123cb1f633ae181bbbdc8649
 
-1. #|# 10|include/Qlite/v001/contracts.hpp|include/Qlite/v001/contracts.hpp|9e95e89e942c3428bc60d17f278e3611091d2b049925810e77848be0881091c3|9e95e89e942c3428bc60d17f278e3611091d2b049925810e77848be0881091c3
+1. #|# 10|include/Qlite/v001/contracts.hpp|include/Qlite/v001/contracts.hpp|b6a03fe1b65a2441e575b9da73ebe524c674a4865fa2e19471e8ad4911cb0556|b6a03fe1b65a2441e575b9da73ebe524c674a4865fa2e19471e8ad4911cb0556
 
 === End Data ===
 === End Section ===
