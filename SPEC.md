@@ -188,9 +188,11 @@ jText files are **UTF-8 encoded**.
 - Writers must not emit a byte-order mark (BOM)
 - Readers must silently skip a leading UTF-8 BOM (`EF BB BF`) if present, for compatibility with files round-tripped through editors that add one
 - No other encoding (UTF-16, UTF-32, legacy 8-bit code pages) is supported
-- Readers must refuse a file that is not valid UTF-8 anywhere (a byte that does not decode; a
-  truncated, overlong or surrogate sequence; a code point past U+10FFFF), naming the line and
-  byte, rather than reading past it
+- Writers write; readers convert. A writer writes the values it is given. A reader that meets a
+  byte that is not valid UTF-8 (a byte that does not decode; a truncated, overlong or surrogate
+  sequence; a code point past U+10FFFF) reads that byte as **Windows-1252** (the five bytes
+  Windows-1252 leaves undefined keep their C1 control code point) and warns, naming the line, the
+  byte and the bytes found. The file opens; saving it writes it as UTF-8
 
 ### 2.3 File Header (full profile and `#` block in light profile)
 
