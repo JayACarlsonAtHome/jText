@@ -319,5 +319,12 @@ A: Yes. The specification and reference implementation are Apache-2.0 licensed.
 clang++, headers and modules, and runs its tests. The CMake setup makes any compiler, linker,
 CMake or clang-scan-deps warning fail the build, so a clean gate means no warning at all.
 A top-level folder named like a version that is not `vNNN` (e.g. `vtr3`, `v1`) stops the
-push before anything is built. Git hooks are per clone: run `tools/hooks/install.sh` once after cloning. Other compilers:
+push before anything is built. Git hooks are per clone: run `tools/hooks/install.sh` once after cloning. Other compilers for one push:
 `STRICT_GCC=... STRICT_CLANG=... git push`. Bypass once: `git push --no-verify`.
+Compilers: the gate builds with this machine's **pinned** GCC and Clang. The pin lives outside
+every repository, beside them like `SQL_Secrets` (`<base>/Compiler_Pins/compilers.pin.jtext`, one
+row per machine), so removing the git folder starts over. The first run pins the newest GCC 15+ and
+Clang 21+ found; when a newer major version is installed, the gate asks on the terminal whether to
+upgrade the pin (with no terminal it keeps the pin and says how); a pinned compiler that is gone
+stops the gate. `tools/hooks/compiler-pin.sh --show | --upgrade | --repin` by hand.
+

@@ -9,7 +9,8 @@
 # hide in a file an incremental build would not recompile.
 #
 # The same file is in Qlite and jText (tools/hooks/). Install with tools/hooks/install.sh (git
-# hooks are per clone). Compilers: g++ and clang++ from PATH, or STRICT_GCC / STRICT_CLANG.
+# hooks are per clone). Compilers: this machine's pinned GCC and Clang (tools/hooks/compiler-pin.sh),
+# or STRICT_GCC / STRICT_CLANG.
 # Bypass for a single push (use sparingly): git push --no-verify
 set -euo pipefail
 
@@ -71,8 +72,10 @@ if [[ "${#worlds[@]}" -eq 0 ]]; then
 fi
 
 # --- 3. fresh builds + tests per world ---
-GCC="${STRICT_GCC:-g++}"
-CLANG="${STRICT_CLANG:-clang++}"
+# the pinned compilers (tools/hooks/compiler-pin.sh: <base>/Compiler_Pins, one row per machine;
+# a newer major version is offered as a pin upgrade; STRICT_GCC / STRICT_CLANG override)
+source "$ROOT/tools/hooks/compiler-pin.sh"
+pin_compilers "$ROOT" || { echo "[pre-push] gate FAILED: no pinned compilers — push aborted (bypass: git push --no-verify)" >&2; exit 1; }
 check_world() {
     local w="$1" modopt cfg name cxx mods dir log
     modopt="$(grep -o 'option([A-Z0-9_]*_BUILD_MODULES' "$w/CMakeLists.txt" | head -n1 | sed 's/^option(//')"
