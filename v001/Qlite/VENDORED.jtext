@@ -23,11 +23,11 @@
 
 1. #|# 2|canonical_dir|Qlite/v001/Qlite
 
-1. #|# 3|canonical_commit|53a976be01d5
+1. #|# 3|canonical_commit|2bb133ef4cdb
 
 1. #|# 4|canonical_dirty|No
 
-1. #|# 5|canonical_version|v001.019
+1. #|# 5|canonical_version|v001.021
 
 1. #|# 6|transform|none
 
@@ -60,23 +60,31 @@
 === Data ===
 1. #|# 1|include/Qlite/v001.hpp|include/Qlite/v001.hpp|2f4be1e0263e1ca942d496d87e05aa36d62b52e7bf4fad49c1daf983595a3ac9|2f4be1e0263e1ca942d496d87e05aa36d62b52e7bf4fad49c1daf983595a3ac9
 
-1. #|# 2|include/Qlite/v001/Database.body.hpp|include/Qlite/v001/Database.body.hpp|3962bea92a985e608f8b39e581f1c3928def5e3b722a19c50c29ec58dbeefa39|3962bea92a985e608f8b39e581f1c3928def5e3b722a19c50c29ec58dbeefa39
+1. #|# 2|include/Qlite/v001/Database.body.hpp|include/Qlite/v001/Database.body.hpp|a3cec9cb81171258234e7997a26430f3311e4689d9313eee5d100fc48e79ceb5|a3cec9cb81171258234e7997a26430f3311e4689d9313eee5d100fc48e79ceb5
 
-1. #|# 3|include/Qlite/v001/Database.hpp|include/Qlite/v001/Database.hpp|7dc6fa2f50fa8e51840526571e297e3114352e16b1a9a012078c2936b99ed29c|7dc6fa2f50fa8e51840526571e297e3114352e16b1a9a012078c2936b99ed29c
+1. #|# 3|include/Qlite/v001/Database.hpp|include/Qlite/v001/Database.hpp|809a167193d2e0dc704ee6983e353142c5dfd08d2901065e6a97243ffa766355|809a167193d2e0dc704ee6983e353142c5dfd08d2901065e6a97243ffa766355
 
-1. #|# 4|include/Qlite/v001/MariaDB.body.hpp|include/Qlite/v001/MariaDB.body.hpp|5b87de7b4da58ca3ef1507ec7bb7f8f8f766f4a727238fff039f7c45740d8fa5|5b87de7b4da58ca3ef1507ec7bb7f8f8f766f4a727238fff039f7c45740d8fa5
+1. #|# 4|include/Qlite/v001/MariaDB.body.hpp|include/Qlite/v001/MariaDB.body.hpp|d137a6e79bdfbeb73d459ba16b4ef8f58820aa640f88a133b5a2a25abf5fdb10|d137a6e79bdfbeb73d459ba16b4ef8f58820aa640f88a133b5a2a25abf5fdb10
 
 1. #|# 5|include/Qlite/v001/MariaDB.hpp|include/Qlite/v001/MariaDB.hpp|5437d81b0b7890fcc9fb8b21d2a40e921721c8bf6bdf4c9efd2c1be7f4313127|5437d81b0b7890fcc9fb8b21d2a40e921721c8bf6bdf4c9efd2c1be7f4313127
 
-1. #|# 6|include/Qlite/v001/Postgres.body.hpp|include/Qlite/v001/Postgres.body.hpp|869dd1628b36fb9e4de6405854fe1e91279e6bc3c5c8bcf1e2aff151c526436b|869dd1628b36fb9e4de6405854fe1e91279e6bc3c5c8bcf1e2aff151c526436b
+1. #|# 6|include/Qlite/v001/Postgres.body.hpp|include/Qlite/v001/Postgres.body.hpp|d072600de51e4a8e6ed99c485c36991038ecaaa8f85d25da5788e69f84b81ef1|d072600de51e4a8e6ed99c485c36991038ecaaa8f85d25da5788e69f84b81ef1
 
 1. #|# 7|include/Qlite/v001/Postgres.hpp|include/Qlite/v001/Postgres.hpp|c84ef94e7f51260db20aa8cd07d398be6d4dfa2e3c3eae749a5ab1d24ef2f52f|c84ef94e7f51260db20aa8cd07d398be6d4dfa2e3c3eae749a5ab1d24ef2f52f
 
-1. #|# 8|include/Qlite/v001/Sqlite.body.hpp|include/Qlite/v001/Sqlite.body.hpp|f8efcf3d26c0d306b93eeb686bc1bc165e6f1436a1fc2e0a160002baf44e0479|f8efcf3d26c0d306b93eeb686bc1bc165e6f1436a1fc2e0a160002baf44e0479
+1. #|# 8|include/Qlite/v001/Sqlite.body.hpp|include/Qlite/v001/Sqlite.body.hpp|b9d3766fca5adde9e5de37b8d42c13937bc643e86f5764688d25bf2243ddfae5|b9d3766fca5adde9e5de37b8d42c13937bc643e86f5764688d25bf2243ddfae5
 
 1. #|# 9|include/Qlite/v001/Sqlite.hpp|include/Qlite/v001/Sqlite.hpp|047f6dee6495cb83fbcb4d6c75204cdcd7369c3b123cb1f633ae181bbbdc8649|047f6dee6495cb83fbcb4d6c75204cdcd7369c3b123cb1f633ae181bbbdc8649
 
 1. #|# 10|include/Qlite/v001/contracts.hpp|include/Qlite/v001/contracts.hpp|b6a03fe1b65a2441e575b9da73ebe524c674a4865fa2e19471e8ad4911cb0556|b6a03fe1b65a2441e575b9da73ebe524c674a4865fa2e19471e8ad4911cb0556
+
+1. #|# 11|include/Qlite/v001/jac321/contract.hpp|include/Qlite/v001/jac321/contract.hpp|194ac862794163f81e9b720416af6b54ff01591b0dde3cdc1fb7e478de2e9735|194ac862794163f81e9b720416af6b54ff01591b0dde3cdc1fb7e478de2e9735
+
+1. #|# 12|include/Qlite/v001/jac321/index.hpp|include/Qlite/v001/jac321/index.hpp|3ca3ed6e728d1c1e4444f2ce12491f05c36ccf345795ee8ef00a6158035d70e1|3ca3ed6e728d1c1e4444f2ce12491f05c36ccf345795ee8ef00a6158035d70e1
+
+1. #|# 13|include/Qlite/v001/jac321/predicates.hpp|include/Qlite/v001/jac321/predicates.hpp|fbfc85670cc5a508c9f25f698d5cc7cbfa1540a89a9f0e8bb487dfe73c1ad6f5|fbfc85670cc5a508c9f25f698d5cc7cbfa1540a89a9f0e8bb487dfe73c1ad6f5
+
+1. #|# 14|include/Qlite/v001/jac321/text.hpp|include/Qlite/v001/jac321/text.hpp|59c4f2d87493c2128ffb4dcbdc1ec616ea1a1b1c05c547169da076ccb6786d34|59c4f2d87493c2128ffb4dcbdc1ec616ea1a1b1c05c547169da076ccb6786d34
 
 === End Data ===
 === End Section ===
