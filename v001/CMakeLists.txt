@@ -63,6 +63,15 @@ if(JTEXT_BUILD_MODULES)
     # test). The umbrella root sets this; setting it here too makes a STANDALONE
     # jText module build work.
     set(CMAKE_CXX_SCAN_FOR_MODULES ON)
+    # CMake 4 builds a BMI for each target that imports a module (a "synthetic target") with its
+    # normal compile line plus this flag. Its clang default, --precompile, stops after the BMI, so
+    # CMake's own -c is left unused: clang warns about it when compiling and clang-scan-deps warns
+    # when scanning (and ignores -Wno-unused-command-line-argument). -Xclang -emit-module-interface
+    # asks the front end for the same BMI while the driver still does a normal -c compile, so
+    # neither warns. It is a front-end option, not a driver flag: recheck it on a new clang.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+        set(CMAKE_CXX_MODULE_BMI_ONLY_FLAG "-Xclang;-emit-module-interface")
+    endif()
 
     add_library(jtext_v001_module OBJECT)
     add_library(jText::jText_module ALIAS jtext_v001_module)
