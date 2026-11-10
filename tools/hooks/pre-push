@@ -35,6 +35,19 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     fi
 done
 
+# --- a folder named like a version must be one: vNNN (v001, v002, ...). vtr3, v1, v01a or
+# v0001 at the top is a mistake, and the push stops here, before anything is built. ---
+bad_versions=()
+while IFS= read -r top; do
+    [[ -z "$top" ]] && continue
+    if [[ "$top" =~ ^v[^/]*[0-9] && ! "$top" =~ ^v[0-9]{3}$ ]]; then bad_versions+=("$top"); fi
+done < <( { printf '%s\n' "${changed:-}" | sed -n 's|/.*||p'; for d in */; do echo "${d%/}"; done; } | sort -u )
+if [[ "${#bad_versions[@]}" -gt 0 ]]; then
+    echo "[pre-push] FATAL: not a valid version folder: ${bad_versions[*]} (a version is v + three digits, e.g. v001)" >&2
+    echo "[pre-push] gate FAILED — push aborted (bypass: git push --no-verify)" >&2
+    exit 1
+fi
+
 # --- 2. which worlds: v00N/ paths pick their world; anything else, or no range, picks all ---
 all=0
 [[ "$have_range" -eq 0 || "$range_unknown" -eq 1 ]] && all=1
