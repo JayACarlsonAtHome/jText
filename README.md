@@ -310,3 +310,13 @@ A: Yes. The specification and reference implementation are Apache-2.0 licensed.
 ---
 
 *"It's the format CSV should have been."*
+
+---
+
+## Pre-push gate: every warning is an error
+
+`tools/hooks/pre-push` builds each `v00N` world the push changes from fresh trees, with g++ and
+clang++, headers and modules, and runs its tests. The CMake setup makes any compiler, linker,
+CMake or clang-scan-deps warning fail the build, so a clean gate means no warning at all.
+Git hooks are per clone: run `tools/hooks/install.sh` once after cloning. Other compilers:
+`STRICT_GCC=... STRICT_CLANG=... git push`. Bypass once: `git push --no-verify`.
