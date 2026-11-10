@@ -280,7 +280,7 @@ std::string utf8_doc(const std::string& value) {
 }
 
 void test_utf8_only() {
-    for (const std::string good : {std::string("caf\xC3\xA9 \xE2\x96\xAE"), std::string("\xF0\x9F\x98\x80 ok")}) {
+    for (const std::string& good : {std::string("caf\xC3\xA9 \xE2\x96\xAE"), std::string("\xF0\x9F\x98\x80 ok")}) {
         if (!jtext::parse_file_structure(utf8_doc(good)).has_value()) {
             std::cerr << "FAIL[utf8-ok]: a valid UTF-8 value was refused\n";
             ++failures;
