@@ -147,6 +147,7 @@ enum class file_error_kind : std::uint8_t {
     missing_closer,                 // a block was opened and never closed (truncated file?)
     section_not_found,              // replace_section_data: no section of that name
     section_ambiguous,              // replace_section_data: the name is used more than once
+    invalid_utf8,                   // a line is not valid UTF-8 (SPEC 2.2: UTF-8 only)
 };
 
 // Render a file_error_kind as a stable, human-readable string.

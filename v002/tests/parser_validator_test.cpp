@@ -254,9 +254,60 @@ void test_bom() {
     }
 }
 
+// SPEC 2.2: UTF-8 only. A value with any character (U+25AE, an emoji) is read; a bad byte
+// anywhere (a Latin-1 'e-acute', a truncated sequence, an overlong form, a surrogate) refuses the
+// file, named by line and byte, from text and from a stream.
+std::string utf8_doc(const std::string& value) {
+    return "=== jText File ===\n"
+           " 1. #?# utf8_test\n"
+           " 2. #?# 2026-11-10\n"
+           " 3. #?# UTF-8 only\n"
+           "\n"
+           "=== Section: D ===\n"
+           "\n"
+           "=== Fields ===\n"
+           " 1. #/# id/Number/Not Null\n"
+           " 2. #/# name/String/Not Null\n"
+           "\n"
+           "=== End Fields ===\n"
+           "=== Data ===\n"
+           " 1. #?# 1\n"
+           " 2. #?# " + value + "\n"
+           "\n"
+           "=== End Data ===\n"
+           "=== End Section ===\n"
+           "=== End File ===\n";
+}
+
+void test_utf8_only() {
+    for (const std::string good : {std::string("caf\xC3\xA9 \xE2\x96\xAE"), std::string("\xF0\x9F\x98\x80 ok")}) {
+        if (!jtext::parse_file_structure(utf8_doc(good)).has_value()) {
+            std::cerr << "FAIL[utf8-ok]: a valid UTF-8 value was refused\n";
+            ++failures;
+        }
+    }
+    struct Bad { std::string bytes; const char* what; };
+    for (const Bad& bad : {Bad{"caf\xE9", "Latin-1"}, Bad{"x\xE2\x96", "truncated"},
+                           Bad{"x\xC0\xAF", "overlong"}, Bad{"x\xED\xA0\x80", "surrogate"},
+                           Bad{"x\xF4\x90\x80\x80", "past U+10FFFF"}}) {
+        const std::string doc = utf8_doc(bad.bytes);
+        auto r = jtext::parse_file_structure(doc);
+        std::istringstream in(doc);
+        auto rs = jtext::parse_file_structure(in);
+        for (const auto* res : {&r, &rs}) {
+            if (res->has_value() || res->error().kind != jtext::file_error_kind::invalid_utf8 ||
+                res->error().line_no != 15) {
+                std::cerr << "FAIL[utf8-bad]: " << bad.what << " not refused as invalid_utf8 on line 15\n";
+                ++failures;
+            }
+        }
+    }
+}
+
 int main() {
     using K = jtext::parse_error_kind;
     test_bom();
+    test_utf8_only();
 
     // --- line numbers ---
     expect_err("0. #?# x",   K::invalid_line_number, "line-number-zero");

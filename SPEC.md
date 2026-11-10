@@ -188,6 +188,9 @@ jText files are **UTF-8 encoded**.
 - Writers must not emit a byte-order mark (BOM)
 - Readers must silently skip a leading UTF-8 BOM (`EF BB BF`) if present, for compatibility with files round-tripped through editors that add one
 - No other encoding (UTF-16, UTF-32, legacy 8-bit code pages) is supported
+- Readers must refuse a file that is not valid UTF-8 anywhere (a byte that does not decode; a
+  truncated, overlong or surrogate sequence; a code point past U+10FFFF), naming the line and
+  byte, rather than reading past it
 
 ### 2.3 File Header (full profile and `#` block in light profile)
 

@@ -223,6 +223,7 @@ auto to_string(file_error_kind k) -> std::string_view
 {
     switch (k) {
         case file_error_kind::missing_magic_line:           return "missing_magic_line";
+        case file_error_kind::invalid_utf8:                 return "invalid_utf8";
         case file_error_kind::missing_fields_block:         return "missing_fields_block";
         case file_error_kind::unexpected_marker:            return "unexpected_marker";
         case file_error_kind::template_missing_body:        return "template_missing_body";
@@ -909,6 +910,30 @@ static void strip_bom(std::vector<std::string>& lines)
     if (!lines.empty() && lines[0].starts_with("\xEF\xBB\xBF")) lines[0].erase(0, 3);
 }
 
+// A jText file is UTF-8 and nothing else (SPEC 2.2): every line is decoded strictly (no
+// truncated, overlong or surrogate forms, nothing past U+10FFFF), and the first byte that is
+// not UTF-8 refuses the file, named by its line and byte (1-based) and the bytes found there.
+static auto check_utf8(const std::vector<std::string>& lines) -> std::expected<void, file_error>
+{
+    for (std::size_t n = 0; n < lines.size(); ++n) {
+        std::string_view rest = lines[n];
+        std::size_t byte = 0;
+        while (!rest.empty()) {
+            const auto d = decode_utf8(rest);
+            if (!d) {
+                std::string found;
+                for (std::size_t i = 0; i < rest.size() && i < 4; ++i)
+                    found += std::format("{}0x{:02X}", i ? " " : "", static_cast<unsigned char>(rest[i]));
+                return err(file_error_kind::invalid_utf8, n + 1,
+                           std::format("not valid UTF-8 at byte {} ({}); jText files are UTF-8 only", byte + 1, found));
+            }
+            rest.remove_prefix(d->len);
+            byte += d->len;
+        }
+    }
+    return {};
+}
+
 auto parse_file_structure(std::istream& in)
     -> std::expected<parsed_file, file_error>
 {
@@ -926,6 +951,7 @@ auto parse_file_structure(std::istream& in)
         return err(file_error_kind::io_error, lines.size(), "I/O error during read");
     }
     strip_bom(lines);
+    if (auto ok = check_utf8(lines); !ok) return std::unexpected{std::move(ok.error())};
     return build_from_lines(lines);
 }
 
@@ -946,6 +972,7 @@ auto parse_file_structure(std::string_view text)
         lines.emplace_back(text.substr(start));
     }
     strip_bom(lines);
+    if (auto ok = check_utf8(lines); !ok) return std::unexpected{std::move(ok.error())};
     return build_from_lines(lines);
 }
 
