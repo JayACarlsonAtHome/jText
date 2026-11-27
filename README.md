@@ -1,6 +1,7 @@
 //File:    README.md
 //Date:    2026-06-05
 //Purpose: README for jText Format and Tools
+//Modified: 2026-11-26 by Claude Opus 5.5: ts_store (retired, deleted) links now point to jac313's Store
 //
 # jText
 
@@ -267,9 +268,9 @@ A: No. JSON is excellent for nested object graphs. jText doesn't try to compete 
 A: It's the heart of the format. Those two characters declare, for that line only, the splicing character and the comment character. By making this per-line and author-chosen, jText eliminates every escaping rule that other formats require. There's no `\"` or `\\n` or `&amp;` anywhere — because the author picks structural characters that don't appear in their data. An older file may still say `#?#` or `#/#`. The reader keeps the last two characters.
 
 **Q: How is this related to ts_store?**
-A: [ts_store](https://github.com/JayACarlsonAtHome/ts_store) is a multithreaded ordered logging library by the same author. jText is the natural plain-text format for ts_store's output: humans can read the logs, tools can validate them, and the same file can be loaded into a SQL database when bulk analysis is needed. The two projects are designed to work together but are independently useful.
+A: ts_store was a multithreaded ordered logging library by the same author; it is retired, and its work continues as the Store component of [jac313](https://github.com/JayACarlsonAtHome/jac313) (`jac313::Store`). jText is the natural plain-text format for Store's output: humans can read the logs, tools can validate them, and the same file can be loaded into a SQL database when bulk analysis is needed. The two projects are designed to work together but are independently useful.
 
-ts_store emits multifield data lines for efficiency:
+Store emits multifield data lines for efficiency:
 ` 1. ▮▌ <id>▮f2▮...`
 where the number is the first field's position and each value fills the next field. `▮▮` is an empty string. A file holds no nulls: `{NULL}` is the text for "no value", which SQL output writes as `NULL` (see SPEC.md §2.6.1, §2.6.3). Older logs used `\x1F` (ASCII Unit Separator) for null; readers take it as `{NULL}`.
 
@@ -304,7 +305,7 @@ A: Yes. The specification and reference implementation are Apache-2.0 licensed.
 ## Project links
 
 - **Repository**: [github.com/JayACarlsonAtHome/jText](https://github.com/JayACarlsonAtHome/jText)
-- **Companion project**: [github.com/JayACarlsonAtHome/ts_store](https://github.com/JayACarlsonAtHome/ts_store)
+- **Companion project**: [github.com/JayACarlsonAtHome/jac313](https://github.com/JayACarlsonAtHome/jac313) (its Store component, successor of ts_store)
 - **License**: Apache-2.0
 
 ---
